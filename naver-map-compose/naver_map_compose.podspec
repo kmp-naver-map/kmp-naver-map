@@ -9,7 +9,7 @@ Pod::Spec.new do |spec|
     spec.vendored_frameworks      = 'build/cocoapods/framework/naver_map_compose.framework'
     spec.libraries                = 'c++'
     spec.ios.deployment_target    = '13.0'
-    spec.dependency 'NMapsMap', '3.23.1'
+    spec.dependency 'NMapsMap', '3.24.1'
     if !Dir.exist?('build/cocoapods/framework/naver_map_compose.framework') || Dir.empty?('build/cocoapods/framework/naver_map_compose.framework')
         raise "
         Kotlin framework 'naver_map_compose' doesn't exist yet, so a proper Xcode project can't be generated.

@@ -53,7 +53,7 @@ kotlin {
         ios.deploymentTarget = "13.0"
         
         pod("NMapsMap") {
-            version = "3.23.1"
+            version = "3.24.1"
         }
     }
 }
@@ -65,7 +65,7 @@ kotlin {
 ```ruby
 target 'iosApp' do
   use_frameworks!
-  pod 'NMapsMap', '3.23.1'
+  pod 'NMapsMap', '3.24.1'
 end
 ```
 

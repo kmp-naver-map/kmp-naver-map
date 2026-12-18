@@ -46,7 +46,7 @@ kotlin {
         }
         
         pod("NMapsMap") {
-            version = "3.23.1"
+            version = "3.24.1"
         }
     }
     

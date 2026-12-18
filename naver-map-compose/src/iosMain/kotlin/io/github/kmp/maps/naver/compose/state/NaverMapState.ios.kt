@@ -81,6 +81,12 @@ actual class NaverMapState actual constructor(
     // Strong reference to prevent ARC from releasing the delegate
     private var locationManagerDelegate: NMFLocationManagerDelegateProtocol? = null
 
+    // NMFMapView.touchDelegate 는 weak 속성이다(NMFMapView.h). 익명 객체를 넘기기만 하면 Kotlin/Native GC 가 수거한 뒤로
+    // 지도 탭(onMapClick)·심벌 탭이 말없이 끊긴다. add{Camera,Option}Delegate 도 소유 여부가 문서에 없어 같이 붙잡아 둔다.
+    private var optionDelegate: NMFMapViewOptionDelegateProtocol? = null
+    private var cameraDelegate: NMFMapViewCameraDelegateProtocol? = null
+    private var touchDelegate: NMFMapViewTouchDelegateProtocol? = null
+
     // 위치 권한 변경 감지용 (ARC 해제 방지)
     private var authObserverManager: CLLocationManager? = null
     private var authObserverDelegate: CLLocationManagerDelegateProtocol? = null
@@ -286,7 +292,7 @@ actual class NaverMapState actual constructor(
 
     private fun setupListeners(naverView: NMFNaverMapView) {
         val map = naverView.mapView
-        map.addOptionDelegate(object : NSObject(), NMFMapViewOptionDelegateProtocol {
+        val newOptionDelegate = object : NSObject(), NMFMapViewOptionDelegateProtocol {
             override fun mapViewOptionChanged(mapView: NMFMapView) {
                 val commonMode = mapView.positionMode.toCommon()
                 // SDK 초기화 중 positionMode가 잠시 None으로 변경될 수 있음.
@@ -302,9 +308,11 @@ actual class NaverMapState actual constructor(
                     applyLocationOverlayOptions()
                 }
             }
-        })
+        }
+        optionDelegate = newOptionDelegate
+        map.addOptionDelegate(newOptionDelegate)
 
-        map.addCameraDelegate(object : NSObject(), NMFMapViewCameraDelegateProtocol {
+        val newCameraDelegate = object : NSObject(), NMFMapViewCameraDelegateProtocol {
             @ObjCSignatureOverride
             override fun mapView(mapView: NMFMapView, cameraWillChangeByReason: Long, animated: Boolean) {
                 if (cameraWillChangeByReason == -1L) {
@@ -337,15 +345,19 @@ actual class NaverMapState actual constructor(
             }
 
             override fun mapViewCameraIdle(mapView: NMFMapView) { onCameraIdle?.invoke() }
-        })
+        }
+        cameraDelegate = newCameraDelegate
+        map.addCameraDelegate(newCameraDelegate)
 
-        map.touchDelegate = object : NSObject(), NMFMapViewTouchDelegateProtocol {
+        val newTouchDelegate = object : NSObject(), NMFMapViewTouchDelegateProtocol {
             override fun mapView(mapView: NMFMapView, didTapMap: NMGLatLng, point: CValue<CGPoint>) { onMapClick?.invoke(didTapMap.toCommon()) }
             override fun mapView(mapView: NMFMapView, didTapSymbol: NMFSymbol): Boolean {
                 val pos = didTapSymbol.position
                 return if (pos != null) onSymbolClick?.invoke(Symbol(didTapSymbol.caption ?: "", pos.toCommon())) ?: false else false
             }
         }
+        touchDelegate = newTouchDelegate
+        map.touchDelegate = newTouchDelegate
 
         locationManagerDelegate = object : NSObject(), NMFLocationManagerDelegateProtocol {
             override fun locationManager(locationManager: NMFLocationManager?, didUpdateLocations: List<*>?) {
