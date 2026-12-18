@@ -132,3 +132,25 @@ mavenPublishing {
         }
     }
 }
+
+// 4. Central Portal 토큰 연결
+// 플러그인은 토큰을 Gradle 속성(mavenCentralUsername/Password)으로만 읽는데, Gradle 은 그 속성을
+// 빌드 시작 때 한 번만 읽는다. 그래서 빌드 스크립트에서 System.setProperty 로 넣으면 늦어서
+// 'sonatype-repository-build-service' 가 값 없이 실패했다. local.properties·환경 변수 값을
+// 업로드를 맡는 빌드 서비스 파라미터에 직접 넣는다. 값이 없으면 건드리지 않으므로
+// -PmavenCentralUsername 처럼 플러그인 방식으로 준 값은 그대로 쓰인다.
+val centralUser = getPublishSecret("MAVEN_CENTRAL_USERNAME")
+val centralPassword = getPublishSecret("MAVEN_CENTRAL_PASSWORD")
+if (!centralUser.isNullOrBlank() && !centralPassword.isNullOrBlank()) {
+    @Suppress("UNCHECKED_CAST")
+    gradle.sharedServices.registrations
+        .matching { it.name == "sonatype-repository-build-service" }
+        .configureEach {
+            // Params 는 플러그인 internal 타입이라 이름으로 찾는다(gradle-maven-publish-plugin 0.30.0 기준).
+            val params = parameters
+            fun prop(getter: String) =
+                params.javaClass.getMethod(getter).invoke(params) as Property<String>
+            prop("getRepositoryUsername").set(centralUser)
+            prop("getRepositoryPassword").set(centralPassword)
+        }
+}
